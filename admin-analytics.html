@@ -1,0 +1,815 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FacultyTrack | Performance Analytics</title>
+
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#153e75">
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  background: #f1f5fb;
+  color: #20334f;
+}
+
+header {
+  background: #153e75;
+  color: white;
+  padding: 18px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+
+header h2 { margin: 0; font-size: 19px; }
+
+header a {
+  color: white;
+  text-decoration: none;
+  border: 1px solid white;
+  padding: 8px 12px;
+  border-radius: 6px;
+  font-size: 13px;
+}
+
+.container {
+  max-width: 1150px;
+  margin: auto;
+  padding: 18px;
+}
+
+.filters {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin: 15px 0;
+}
+
+select, input {
+  padding: 11px;
+  border: 1px solid #ccd6e5;
+  border-radius: 7px;
+  background: white;
+  font-size: 14px;
+}
+
+.filters select { flex: 1; min-width: 140px; }
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+}
+
+.stat, .panel {
+  background: white;
+  border-radius: 12px;
+  padding: 17px;
+  margin-bottom: 15px;
+}
+
+.stat p {
+  color: #718096;
+  font-size: 13px;
+  margin: 0 0 10px;
+}
+
+.stat h2 {
+  margin: 0;
+  color: #1763b1;
+  font-size: 27px;
+}
+
+.panel h3 {
+  color: #153e75;
+  margin-top: 0;
+}
+
+.charts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 15px;
+}
+
+.chart-wrap {
+  position: relative;
+  height: 290px;
+  width: 100%;
+}
+
+.table-wrap { overflow-x: auto; }
+
+table {
+  border-collapse: collapse;
+  width: 100%;
+  min-width: 650px;
+  font-size: 13px;
+}
+
+th, td {
+  padding: 12px;
+  border-bottom: 1px solid #e0e8f2;
+  text-align: left;
+}
+
+th { background: #f1f5fb; }
+
+.badge {
+  display: inline-block;
+  padding: 5px 9px;
+  border-radius: 12px;
+  font-size: 11px;
+  background: #fff0ce;
+  color: #956000;
+}
+
+.Approved {
+  background: #d8f5e4;
+  color: #14723b;
+}
+
+.Correction {
+  background: #fde2e4;
+  color: #a12330;
+}
+
+.Draft, .New {
+  background: #e9eef5;
+  color: #556;
+}
+
+.muted {
+  color: #718096;
+  font-size: 13px;
+}
+
+#message {
+  color: #1763b1;
+  font-size: 13px;
+  margin: 12px 0;
+  overflow-wrap: anywhere;
+}
+
+footer {
+  text-align: center;
+  padding: 25px;
+  color: #718096;
+  font-size: 12px;
+}
+
+@media(max-width:750px) {
+  .stats { grid-template-columns: repeat(2, 1fr); }
+  .charts { grid-template-columns: 1fr; }
+}
+
+@media(max-width:380px) {
+  .stats { grid-template-columns: 1fr 1fr; }
+  .stat { padding: 12px; }
+  .stat h2 { font-size: 22px; }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <div>
+    <h2>FACULTYTRACK</h2>
+    <small>Performance Analytics Dashboard</small>
+  </div>
+  <a href="admin.html">← Admin Panel</a>
+</header>
+
+<div class="container">
+
+  <h2>Performance Analytics</h2>
+  <p class="muted">
+    Monitor faculty performance using real-time appraisal and activity data.
+  </p>
+
+  <div class="filters">
+    <select id="yearFilter">
+      <option value="ALL">All Academic Years</option>
+      <option value="2025-26">2025-26</option>
+      <option value="2026-27" selected>2026-27</option>
+      <option value="2027-28">2027-28</option>
+    </select>
+
+    <select id="deptFilter">
+      <option value="ALL">All Departments</option>
+    </select>
+  </div>
+
+  <p id="message">Connecting to Firebase...</p>
+
+  <!-- KPI CARDS -->
+
+  <div class="stats">
+
+    <div class="stat">
+      <p>Total Faculty</p>
+      <h2 id="totalFaculty">0</h2>
+    </div>
+
+    <div class="stat">
+      <p>Submitted Appraisals</p>
+      <h2 id="totalSubmitted">0</h2>
+    </div>
+
+    <div class="stat">
+      <p>Approved Appraisals</p>
+      <h2 id="totalApproved">0</h2>
+    </div>
+
+    <div class="stat">
+      <p>Pending Reviews</p>
+      <h2 id="totalPending">0</h2>
+    </div>
+
+    <div class="stat">
+      <p>Average Self Rating</p>
+      <h2 id="avgRating">0/5</h2>
+    </div>
+
+    <div class="stat">
+      <p>Average Student Feedback</p>
+      <h2 id="avgFeedback">0/10</h2>
+    </div>
+
+    <div class="stat">
+      <p>Average Pass Percentage</p>
+      <h2 id="avgPass">0%</h2>
+    </div>
+
+    <div class="stat">
+      <p>Total Activities</p>
+      <h2 id="totalActivities">0</h2>
+    </div>
+
+  </div>
+
+  <!-- CHARTS -->
+
+  <div class="charts">
+
+    <div class="panel">
+      <h3>Appraisal Status</h3>
+      <div class="chart-wrap">
+        <canvas id="statusChart"></canvas>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h3>Faculty Activity Distribution</h3>
+      <div class="chart-wrap">
+        <canvas id="activityChart"></canvas>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h3>Teaching Performance</h3>
+      <div class="chart-wrap">
+        <canvas id="teachingChart"></canvas>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h3>Faculty Self-Rating Comparison</h3>
+      <div class="chart-wrap">
+        <canvas id="ratingChart"></canvas>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- FACULTY TABLE -->
+
+  <div class="panel">
+    <h3>Individual Faculty Performance</h3>
+
+    <input
+      id="search"
+      type="text"
+      placeholder="Search faculty name or employee ID..."
+      style="width:100%; margin-bottom:12px;"
+    >
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Faculty</th>
+            <th>Department</th>
+            <th>Activities</th>
+            <th>Self Rating</th>
+            <th>Feedback</th>
+            <th>Appraisal Status</th>
+          </tr>
+        </thead>
+        <tbody id="facultyTable">
+          <tr><td colspan="6">Loading...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+</div>
+
+<footer>
+  FacultyTrack © 2026 | Performance Analytics
+</footer>
+
+<script type="module">
+
+import {
+  auth,
+  db,
+  signOut,
+  onAuthStateChanged,
+  doc,
+  getDoc,
+  collection,
+  onSnapshot
+} from "./firebase.js";
+
+const $ = id => document.getElementById(id);
+
+let facultyData = [];
+let appraisalData = [];
+let activityData = [];
+
+let charts = {};
+
+let loaded = {
+  faculty: false,
+  appraisals: false,
+  activities: false
+};
+
+let started = false;
+let stopped = false;
+let unsubscribers = [];
+
+function number(value) {
+  const n = Number(value);
+  return Number.isFinite(n) ? n : null;
+}
+
+function average(values) {
+  const valid = values.map(number).filter(v => v !== null);
+  if (!valid.length) return null;
+  return valid.reduce((a,b) => a+b, 0) / valid.length;
+}
+
+function format(value, suffix = "") {
+  return value === null ? "--" : value.toFixed(1) + suffix;
+}
+
+function escapeHTML(value) {
+  return String(value ?? "").replace(/[&<>"']/g, c => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;"
+  })[c]);
+}
+
+function stopListeners() {
+  unsubscribers.forEach(unsubscribe => unsubscribe());
+  unsubscribers = [];
+  stopped = true;
+}
+
+function startListeners() {
+
+  if (started) return;
+  started = true;
+  stopped = false;
+
+  const sources = [
+    ["faculty", collection(db, "faculty")],
+    ["appraisals", collection(db, "appraisals")],
+    ["activities", collection(db, "activities")]
+  ];
+
+  sources.forEach(([name, reference]) => {
+
+    const unsubscribe = onSnapshot(reference, snapshot => {
+
+      if (stopped) return;
+
+      if (name === "faculty") {
+        facultyData = snapshot.docs.map(d => ({
+          uid: d.id,
+          ...d.data()
+        })).filter(f => f.role === "faculty");
+
+      } else if (name === "appraisals") {
+        appraisalData = snapshot.docs.map(d => ({
+          id: d.id,
+          ...d.data()
+        }));
+
+      } else {
+        activityData = snapshot.docs.map(d => ({
+          id: d.id,
+          ...d.data()
+        }));
+      }
+
+      loaded[name] = true;
+
+      if (Object.values(loaded).every(Boolean)) {
+        $("message").textContent =
+          "Live data connected. Dashboard updates automatically.";
+
+        populateDepartments();
+        render();
+      }
+
+    }, error => {
+      $("message").textContent =
+        "Firebase error: " + error.message;
+      console.error(error);
+    });
+
+    unsubscribers.push(unsubscribe);
+  });
+}
+
+// ADMIN AUTHENTICATION
+
+onAuthStateChanged(auth, async user => {
+
+  if (!user) {
+    stopListeners();
+    window.location.href = "admin-login.html";
+    return;
+  }
+
+  try {
+    const snap = await getDoc(doc(db, "faculty", user.uid));
+
+    if (!snap.exists() || snap.data().role !== "admin") {
+      stopListeners();
+      await signOut(auth);
+      window.location.href = "admin-login.html";
+      return;
+    }
+
+    startListeners();
+
+  } catch (error) {
+    $("message").textContent = "Access error: " + error.message;
+  }
+
+});
+
+// DEPARTMENT FILTER
+
+function populateDepartments() {
+
+  const select = $("deptFilter");
+  const current = select.value;
+
+  const departments = [
+    ...new Set(
+      facultyData
+        .map(f => f.department)
+        .filter(Boolean)
+    )
+  ].sort();
+
+  select.innerHTML =
+    '<option value="ALL">All Departments</option>';
+
+  departments.forEach(dept => {
+    const option = document.createElement("option");
+    option.value = dept;
+    option.textContent = dept;
+    select.appendChild(option);
+  });
+
+  select.value = departments.includes(current) ? current : "ALL";
+}
+
+// FILTER DATA
+
+function getData() {
+
+  const year = $("yearFilter").value;
+  const dept = $("deptFilter").value;
+
+  const faculty = facultyData.filter(f =>
+    dept === "ALL" || f.department === dept
+  );
+
+  const ids = new Set(faculty.map(f => f.uid));
+
+  const appraisals = appraisalData.filter(a =>
+    ids.has(a.uid) &&
+    a.status &&
+    a.status !== "Draft" &&
+    (year === "ALL" || a.academicYear === year)
+  );
+
+  const activities = activityData.filter(a =>
+    ids.has(a.uid) &&
+    (
+      year === "ALL" ||
+      !a.academicYear ||
+      a.academicYear === year
+    )
+  );
+
+  return { faculty, appraisals, activities };
+}
+
+// CHART HELPER
+
+function drawChart(id, type, labels, datasets, extra = {}) {
+
+  const canvas = $(id);
+
+  if (charts[id]) {
+    charts[id].destroy();
+  }
+
+  charts[id] = new Chart(canvas, {
+    type,
+    data: { labels, datasets },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      ...extra
+    }
+  });
+}
+
+// MAIN RENDER
+
+function render() {
+
+  const { faculty, appraisals, activities } = getData();
+
+  const submitted = appraisals.filter(a =>
+    a.status === "Submitted" ||
+    a.status === "Approved" ||
+    a.status === "Correction Required"
+  );
+
+  const approved = appraisals.filter(a =>
+    a.status === "Approved"
+  );
+
+  const pending = appraisals.filter(a =>
+    a.status === "Submitted"
+  );
+
+  const ratings = submitted.map(a => a.rating);
+  const feedback = submitted.map(a => a.feedback);
+  const passes = submitted.map(a => a.passpct);
+
+  $("totalFaculty").textContent = faculty.length;
+  $("totalSubmitted").textContent = submitted.length;
+  $("totalApproved").textContent = approved.length;
+  $("totalPending").textContent = pending.length;
+
+  $("avgRating").textContent =
+    format(average(ratings)) + "/5";
+
+  $("avgFeedback").textContent =
+    format(average(feedback)) + "/10";
+
+  $("avgPass").textContent =
+    format(average(passes), "%");
+
+  $("totalActivities").textContent = activities.length;
+
+  renderStatus(submitted);
+  renderActivities(activities);
+  renderTeaching(submitted);
+  renderRatings(submitted);
+  renderTable(faculty, submitted, activities);
+}
+
+// APPRAISAL STATUS CHART
+
+function renderStatus(items) {
+
+  const submitted = items.filter(a =>
+    a.status === "Submitted"
+  ).length;
+
+  const approved = items.filter(a =>
+    a.status === "Approved"
+  ).length;
+
+  const correction = items.filter(a =>
+    a.status === "Correction Required"
+  ).length;
+
+  drawChart(
+    "statusChart",
+    "doughnut",
+    ["Pending", "Approved", "Correction Required"],
+    [{
+      data: [submitted, approved, correction],
+      backgroundColor: ["#f0b849", "#198754", "#dc3545"]
+    }]
+  );
+}
+
+// ACTIVITY DISTRIBUTION
+
+function renderActivities(items) {
+
+  const types = [
+    "Teaching",
+    "Research",
+    "Seminars",
+    "Projects",
+    "Events"
+  ];
+
+  const values = types.map(type =>
+    items.filter(a => a.type === type).length
+  );
+
+  drawChart(
+    "activityChart",
+    "bar",
+    types,
+    [{
+      label: "Number of Activities",
+      data: values,
+      backgroundColor: "#1763b1"
+    }],
+    {
+      scales: {
+        y: {
+          beginAtZero: true,
+          ticks: { precision: 0 }
+        }
+      }
+    }
+  );
+}
+
+// TEACHING PERFORMANCE
+
+function renderTeaching(items) {
+
+  drawChart(
+    "teachingChart",
+    "bar",
+    ["Student Feedback", "Pass Percentage"],
+    [{
+      label: "Average Performance",
+      data: [
+        average(items.map(a => a.feedback)) ?? 0,
+        average(items.map(a => a.passpct)) ?? 0
+      ],
+      backgroundColor: ["#1763b1", "#198754"]
+    }],
+    {
+      scales: {
+        y: {
+          beginAtZero: true,
+          max: 100
+        }
+      }
+    }
+  );
+}
+
+// SELF RATING COMPARISON
+
+function renderRatings(items) {
+
+  const labels = items.map(a =>
+    a.name || a.employee_id || "Unknown"
+  );
+
+  const values = items.map(a =>
+    number(a.rating) ?? 0
+  );
+
+  drawChart(
+    "ratingChart",
+    "bar",
+    labels,
+    [{
+      label: "Self Rating (out of 5)",
+      data: values,
+      backgroundColor: "#1763b1"
+    }],
+    {
+      scales: {
+        y: {
+          beginAtZero: true,
+          max: 5
+        }
+      }
+    }
+  );
+}
+
+// INDIVIDUAL FACULTY TABLE
+
+function renderTable(faculty, appraisals, activities) {
+
+  const search = $("search").value.toLowerCase().trim();
+
+  const rows = faculty.filter(f =>
+    String(f.name || "").toLowerCase().includes(search) ||
+    String(f.employee_id || "").toLowerCase().includes(search)
+  );
+
+  $("facultyTable").innerHTML = rows.map(f => {
+
+    const records = appraisals
+      .filter(a => a.uid === f.uid)
+      .sort((a,b) => {
+        const x = a.submittedAt?.toMillis?.() || 0;
+        const y = b.submittedAt?.toMillis?.() || 0;
+        return y - x;
+      });
+
+    const a = records[0];
+
+    const count = activities.filter(x =>
+      x.uid === f.uid
+    ).length;
+
+    const status = a?.status || "No Submission";
+
+    let cls = "Draft";
+
+    if (status === "Approved") cls = "Approved";
+    else if (status === "Correction Required") cls = "Correction";
+
+    return `
+      <tr>
+        <td>
+          <b>${escapeHTML(f.name || "Unknown")}</b><br>
+          <small>${escapeHTML(f.employee_id || "-")}</small>
+        </td>
+
+        <td>${escapeHTML(f.department || "-")}</td>
+
+        <td>${count}</td>
+
+        <td>${a ? escapeHTML(a.rating || "-") + "/5" : "-"}</td>
+
+        <td>${a ? escapeHTML(a.feedback || "-") + "/10" : "-"}</td>
+
+        <td>
+          <span class="badge ${cls}">
+            ${escapeHTML(status)}
+          </span>
+        </td>
+      </tr>
+    `;
+
+  }).join("") || `
+    <tr><td colspan="6">No faculty records found.</td></tr>
+  `;
+}
+
+// FILTER EVENTS
+
+$("yearFilter").addEventListener("change", render);
+$("deptFilter").addEventListener("change", render);
+$("search").addEventListener("input", () => {
+  const { faculty, appraisals, activities } = getData();
+  renderTable(faculty, appraisals, activities);
+});
+
+// Clean up listeners when leaving the page
+
+window.addEventListener("pagehide", stopListeners);
+
+</script>
+
+<script>
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("sw.js");
+  });
+}
+</script>
+
+</body>
+</html>
