@@ -1,19 +1,52 @@
-import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import { initializeApp } from
+"https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+
 import {
   getAuth,
   signInWithEmailAndPassword,
   signOut,
   onAuthStateChanged
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+
 import {
   getFirestore,
   doc,
   getDoc,
   collection,
   addDoc,
+  setDoc,
   query,
   where,
   getDocs,
+  onSnapshot,
+  serverTimestamp,
+  updateDoc,
+  deleteDoc,
+  writeBatch
+} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+const firebaseConfig = {
+  import { initializeApp } from
+"https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+
+import {
+  getAuth,
+  signInWithEmailAndPassword,
+  signOut,
+  onAuthStateChanged
+} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+
+import {
+  getFirestore,
+  doc,
+  getDoc,
+  collection,
+  addDoc,
+  setDoc,
+  query,
+  where,
+  getDocs,
+  onSnapshot,
   serverTimestamp,
   updateDoc,
   deleteDoc,
@@ -32,7 +65,47 @@ const auth = getAuth(app);
 const db = getFirestore(app);
 
 export {
-  auth, db,
-  signInWithEmailAndPassword, signOut, onAuthStateChanged,
-  doc, getDoc, collection, addDoc, query, where, getDocs, serverTimestamp,updateDoc, deleteDoc, writeBatch
+  auth,
+  db,
+  signInWithEmailAndPassword,
+  signOut,
+  onAuthStateChanged,
+  doc,
+  getDoc,
+  collection,
+  addDoc,
+  setDoc,
+  query,
+  where,
+  getDocs,
+  onSnapshot,
+  serverTimestamp,
+  updateDoc,
+  deleteDoc,
+  writeBatch
+};
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+
+export {
+  auth,
+  db,
+  signInWithEmailAndPassword,
+  signOut,
+  onAuthStateChanged,
+  doc,
+  getDoc,
+  collection,
+  addDoc,
+  setDoc,
+  query,
+  where,
+  getDocs,
+  onSnapshot,
+  serverTimestamp,
+  updateDoc,
+  deleteDoc,
+  writeBatch
 };
